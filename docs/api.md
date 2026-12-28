@@ -46,6 +46,30 @@ errors map known request/context problems to `400`, authentication to `401`, quo
 `429`, overload to `503`, and unknown failures to `502`. There is no inference retry
 once streaming has begun.
 
+### Audio transcription
+
+`POST /v1/audio/transcriptions` accepts one non-empty `file` in an uncompressed
+`multipart/form-data` request. The 16 MiB limit includes all fields and boundaries.
+
+```sh
+curl http://127.0.0.1:8080/v1/audio/transcriptions \
+  -H "Authorization: Bearer $CODEX_PROXY_API_KEY" \
+  -F 'file=@clip.wav;type=audio/wav'
+```
+
+Supported types are `audio/wav`, `audio/mpeg`, `audio/mp4`, `audio/webm` and
+`audio/ogg`. If the part has no content type or uses `application/octet-stream`,
+the proxy uses the filename extension (`.wav`, `.mp3`, `.m4a`, `.webm`, `.ogg`).
+It buffers the clip in memory without transcoding it.
+
+Only the file is sent to the upstream `/transcribe` endpoint (replacing a trailing
+`/codex` on the configured upstream). The backend chooses the model and language.
+`model`, `language`, `prompt`, `temperature` and unknown text fields are ignored.
+If present, `response_format` must be `json` and `stream` must be `false`.
+`timestamp_granularities[]` is unsupported. Incompatible options return `400`.
+
+The proxy forwards the upstream JSON response, for example `{"text":"Hello"}`.
+
 ## Account status
 
 `GET /status/account` returns non-secret profile fields:
