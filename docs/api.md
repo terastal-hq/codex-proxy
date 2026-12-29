@@ -19,6 +19,7 @@ credential validity or upstream readiness. It never waits for refresh or calls O
 - `GET /v1/models?client_version=...`: native Codex catalog.
 - `POST /v1/responses`: `stream:false` returns JSON; `stream:true` returns SSE.
 - `POST /v1/responses/compact`: upstream passthrough when available; streaming rejected.
+- [`POST /v1/audio/transcriptions`](#audio-transcription): transcribe one multipart audio file and return JSON.
 
 Aliases without `/v1` and under `/backend-api/codex` apply only to inference.
 Without usable credentials, model/generation calls fail locally with `503` before
