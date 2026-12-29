@@ -19,6 +19,7 @@ credential validity or upstream readiness. It never waits for refresh or calls O
 - `GET /v1/models?client_version=...`: native Codex catalog.
 - `POST /v1/responses`: `stream:false` returns JSON; `stream:true` returns SSE.
 - `POST /v1/responses/compact`: upstream passthrough when available; streaming rejected.
+- [`POST /v1/audio/transcriptions`](#audio-transcription): transcribe one multipart audio file and return JSON.
 
 Aliases without `/v1` and under `/backend-api/codex` apply only to inference.
 Without usable credentials, model/generation calls fail locally with `503` before
@@ -45,6 +46,30 @@ request/turn-state headers are forwarded. In-band `error` frames remain native; 
 errors map known request/context problems to `400`, authentication to `401`, quota to
 `429`, overload to `503`, and unknown failures to `502`. There is no inference retry
 once streaming has begun.
+
+### Audio transcription
+
+`POST /v1/audio/transcriptions` accepts one non-empty `file` in an uncompressed
+`multipart/form-data` request. The 16 MiB limit includes all fields and boundaries.
+
+```sh
+curl http://127.0.0.1:8080/v1/audio/transcriptions \
+  -H "Authorization: Bearer $CODEX_PROXY_API_KEY" \
+  -F 'file=@clip.wav;type=audio/wav'
+```
+
+Supported types are `audio/wav`, `audio/mpeg`, `audio/mp4`, `audio/webm` and
+`audio/ogg`. If the part has no content type or uses `application/octet-stream`,
+the proxy uses the filename extension (`.wav`, `.mp3`, `.m4a`, `.webm`, `.ogg`).
+It buffers the clip in memory without transcoding it.
+
+Only the file is sent to the upstream `/transcribe` endpoint (replacing a trailing
+`/codex` on the configured upstream). The backend chooses the model and language.
+`model`, `language`, `prompt`, `temperature` and unknown text fields are ignored.
+If present, `response_format` must be `json` and `stream` must be `false`.
+`timestamp_granularities[]` is unsupported. Incompatible options return `400`.
+
+The proxy forwards the upstream JSON response, for example `{"text":"Hello"}`.
 
 ## Account status
 

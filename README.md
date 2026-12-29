@@ -260,6 +260,7 @@ For Docker/private networks, use a reachable proxy address and Bifrost's
 | `GET /v1/models?client_version=0.162.1` | Inference | Native Codex catalog |
 | `POST /v1/responses` | Inference | Responses JSON or SSE |
 | `POST /v1/responses/compact` | Inference | Upstream-dependent compaction passthrough |
+| `POST /v1/audio/transcriptions` | Inference | Multipart audio transcription |
 | `GET /status/account` | Management key | Identity hints and available plan metadata |
 | `GET /status/limit` | Management key | Latest cached quota observation and staleness |
 | `GET /status/usage` | Management key | Filtered, paginated persistent observations |

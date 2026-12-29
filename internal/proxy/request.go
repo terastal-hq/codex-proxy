@@ -11,12 +11,13 @@ import (
 )
 
 type preparedRequest struct {
-	body     []byte
-	stream   bool
-	model    string
-	tier     string
-	metadata json.RawMessage
-	creds    oauth.Credentials
+	contentType string
+	body        []byte
+	stream      bool
+	model       string
+	tier        string
+	metadata    json.RawMessage
+	creds       oauth.Credentials
 }
 
 func isNull(raw []byte) bool {

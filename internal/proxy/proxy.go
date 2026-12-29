@@ -67,13 +67,17 @@ func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		p.models(w, r, creds)
-	case "/responses", "/responses/compact":
+	case "/responses", "/responses/compact", "/audio/transcriptions":
 		if !requireMethod(w, r, http.MethodPost) {
 			return
 		}
 		creds, err := p.auth.Snapshot(r.Context())
 		if err != nil {
 			p.credentialsUnavailable(w, r)
+			return
+		}
+		if path == "/audio/transcriptions" {
+			p.transcription(w, r, creds)
 			return
 		}
 		p.responses(w, r, path == "/responses/compact", creds)
@@ -83,7 +87,7 @@ func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w,
 			http.StatusNotFound,
 			"not_found",
-			"only Responses, compaction, and model discovery are supported",
+			"only Responses, compaction, transcription, and model discovery are supported",
 		)
 	}
 }
@@ -140,7 +144,7 @@ func (p *proxy) responses(w http.ResponseWriter, r *http.Request, compact bool, 
 	resp, err := p.doUpstream(
 		ctx,
 		r,
-		path,
+		p.cfg.Upstream+path,
 		prepared,
 	)
 	if err != nil {
@@ -209,7 +213,7 @@ func (p *proxy) models(w http.ResponseWriter, r *http.Request, creds oauth.Crede
 	resp, err := p.doUpstream(
 		ctx,
 		r,
-		path,
+		p.cfg.Upstream+path,
 		preparedRequest{creds: creds},
 	)
 	if err != nil {
@@ -276,7 +280,7 @@ type modelListResponse struct {
 func (p *proxy) doUpstream(
 	ctx context.Context,
 	incoming *http.Request,
-	path string,
+	endpoint string,
 	prepared preparedRequest,
 ) (*http.Response, error) {
 	creds, err := p.auth.Fresh(ctx, prepared.creds)
@@ -288,7 +292,7 @@ func (p *proxy) doUpstream(
 		req, err := http.NewRequestWithContext(
 			ctx,
 			incoming.Method,
-			p.cfg.Upstream+path,
+			endpoint,
 			bytes.NewReader(prepared.body),
 		)
 		if err != nil {
@@ -347,7 +351,11 @@ func (p *proxy) setUpstreamHeaders(
 		req.Header.Set("Accept", "application/json")
 	}
 	if req.Method == http.MethodPost {
-		req.Header.Set("Content-Type", "application/json")
+		contentType := prepared.contentType
+		if contentType == "" {
+			contentType = "application/json"
+		}
+		req.Header.Set("Content-Type", contentType)
 	}
 	if prepared.model != "" {
 		hint := "model=" + prepared.model
